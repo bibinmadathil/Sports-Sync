@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SportSync - College Sports Management Portal{% endblock %}</title>
+    <!-- SportSync Trophy Cup Favicon -->
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="alternate icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- SweetAlert2 Interactive UI Dialogs -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm sportsync-navbar">
+        <div class="container-fluid px-lg-5">
+            <a class="navbar-brand d-flex align-items-center fw-bold" href="{{ url_for('events.upcoming') }}">
+                <div class="brand-icon me-2">
+                    <i class="fa-solid fa-trophy text-warning"></i>
+                </div>
+                <span>Sport<span class="text-warning">Sync</span></span>
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    {% if session.get('user_id') %}
+                        {% if session.get('role') == 'ADMIN' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == '/admin/dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">
+                                <i class="fa-solid fa-shield-halved me-1 text-danger"></i> Admin Console
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path.startswith('/admin/users') %}active{% endif %}" href="{{ url_for('admin.users_directory') }}">
+                                <i class="fa-solid fa-users me-1 text-warning"></i> Users Directory
+                            </a>
+                        </li>
+                        {% elif session.get('role') == 'COORDINATOR' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path.startswith('/coordinator') %}active{% endif %}" href="{{ url_for('coordinator.dashboard') }}">
+                                <i class="fa-solid fa-clipboard-user me-1 text-info"></i> Coordinator Desk
+                            </a>
+                        </li>
+                        {% elif session.get('role') in ('PARTICIPANT', 'STUDENT') %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path.startswith('/student') %}active{% endif %}" href="{{ url_for('student.dashboard') }}">
+                                <i class="fa-solid fa-person-running me-1 text-warning"></i> My Registrations
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path.startswith('/events/upcoming') %}active{% endif %}" href="{{ url_for('events.upcoming') }}">
+                                <i class="fa-regular fa-calendar-days me-1"></i> Upcoming Events
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path.startswith('/events/completed') %}active{% endif %}" href="{{ url_for('events.completed') }}">
+                                <i class="fa-solid fa-flag-checkered me-1"></i> Completed Events
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path.startswith('/results') %}active{% endif %}" href="{{ url_for('results.list_results') }}">
+                                <i class="fa-solid fa-medal me-1"></i> Results
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path.startswith('/leaderboard') %}active{% endif %}" href="{{ url_for('leaderboard.index') }}">
+                                <i class="fa-solid fa-ranking-star me-1 text-warning"></i> Leaderboard
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+
+                <!-- User Session Navigation -->
+                <ul class="navbar-nav ms-auto align-items-lg-center">
+                    {% if session.get('user_id') %}
+                        <!-- Profile Dropdown -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                                <span class="badge {% if session.get('role') == 'ADMIN' %}bg-danger{% elif session.get('role') == 'COORDINATOR' %}bg-info text-dark{% elif session.get('role') in ('PARTICIPANT', 'STUDENT') %}bg-success{% else %}bg-secondary{% endif %} me-2">
+                                    {{ session.get('role') }}
+                                </span>
+                                <span class="fw-medium text-white">{{ session.get('name') }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li class="dropdown-header text-muted small">{{ session.get('email') }}</li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                                        <i class="fa-solid fa-arrow-right-from-bracket me-2"></i> Logout
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item me-2">
+                            <a class="btn btn-outline-light btn-sm px-3" href="{{ url_for('auth.register') }}">
+                                <i class="fa-solid fa-user-plus me-1"></i> Register
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-warning btn-sm fw-semibold px-3" href="{{ url_for('auth.login') }}">
+                                <i class="fa-solid fa-right-to-bracket me-1"></i> Sign In
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages Container -->
+    <div class="container-fluid px-lg-5 mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-messages-data" class="d-none">
+                    {% for category, message in messages %}
+                        <div data-category="{{ category }}" data-message="{{ message }}"></div>
+                    {% endfor %}
+                </div>
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm d-flex align-items-center" role="alert">
+                        <i class="fa-solid {% if category == 'success' %}fa-circle-check text-success{% elif category == 'danger' %}fa-triangle-exclamation text-danger{% elif category == 'warning' %}fa-circle-exclamation text-warning{% else %}fa-circle-info text-info{% endif %} me-2 fs-5"></i>
+                        <div>{{ message }}</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="py-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer bg-dark text-light py-4 mt-5 border-top border-secondary">
+        <div class="container-fluid px-lg-5 text-center text-md-start">
+            <div class="row align-items-center">
+                <div class="col-md-6 mb-3 mb-md-0">
+                    <h6 class="fw-bold mb-1"><i class="fa-solid fa-trophy text-warning me-2"></i>SportSync</h6>
+                    <p class="text-secondary small mb-0">Inter-Department Sports Championship, Live Scores & Department Leaderboard System.</p>
+                </div>
+                <div class="col-md-6 text-md-end text-secondary small">
+                    <div>College Sports Management & Athletics Portal</div>
+                    <div>&copy; 2026 SportSync. All Rights Reserved. Fostering Athletic Excellence & Fair Play.</div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive Confirmation Dialog Modal (Fallback & Native UI Dialog) -->
+    <div class="modal fade" id="interactiveConfirmModal" tabindex="-1" aria-hidden="true" style="z-index: 1070;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-body p-4 text-center">
+                    <div id="interactiveDialogIcon" class="mb-3">
+                        <div class="d-inline-flex p-3 rounded-circle bg-warning bg-opacity-10 text-warning fs-1">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                    </div>
+                    <h4 id="interactiveDialogTitle" class="fw-bold text-dark mb-2">Confirm Action</h4>
+                    <p id="interactiveDialogText" class="text-muted mb-4">Are you sure you want to proceed with this action?</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-light border px-4 fw-semibold" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" id="interactiveDialogConfirmBtn" class="btn btn-primary px-4 fw-semibold">Yes, Proceed</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Department Leaderboard - SportSync{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fa-solid fa-ranking-star text-warning me-2"></i>Department Leaderboard & Standings</h2>
+            <p class="text-muted mb-0">Live Points Table, Medal Tallies and Academic Year Rankings</p>
+        </div>
+        <div class="badge bg-dark fs-6 px-3 py-2 text-warning border border-warning">
+            <i class="fa-solid fa-calculator me-1"></i> Scoring: 1st (10 Pts) | 2nd (7 Pts) | 3rd (5 Pts)
+        </div>
+    </div>
+
+    <!-- Podium Visual for Top 3 -->
+    {% if leaderboard|length >= 3 %}
+    <div class="row justify-content-center align-items-end g-3 mb-5 mt-2">
+        <!-- 2nd Place -->
+        <div class="col-md-3 text-center order-2 order-md-1">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-light">
+                <div class="avatar-podium mx-auto mb-2 bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 65px; height: 65px;">
+                    <i class="fa-solid fa-medal fs-3"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">{{ leaderboard[1].Department_Code }}</h5>
+                <p class="text-muted small mb-2 text-truncate">{{ leaderboard[1].Department_Name }}</p>
+                <div class="badge bg-secondary fs-6 py-2 px-3 fw-bold mb-2">2nd PLACE</div>
+                <div class="h4 fw-bold text-primary mb-0">{{ leaderboard[1].Total_Points }} <span class="small fs-6 text-muted">Pts</span></div>
+                <small class="text-muted">🥇 {{ leaderboard[1].Gold_Medals }} | 🥈 {{ leaderboard[1].Silver_Medals }} | 🥉 {{ leaderboard[1].Bronze_Medals }}</small>
+            </div>
+        </div>
+
+        <!-- 1st Place (Champion) -->
+        <div class="col-md-4 text-center order-1 order-md-2 mb-3 mb-md-0">
+            <div class="card border-0 shadow-lg rounded-4 p-4 border-top border-4 border-warning bg-white position-relative">
+                <span class="position-absolute top-0 start-50 translate-middle badge rounded-pill bg-warning text-dark px-3 py-2 fw-bold shadow-sm">
+                    <i class="fa-solid fa-crown me-1 text-danger"></i> CURRENT LEADER
+                </span>
+                <div class="avatar-podium mx-auto mt-2 mb-2 bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center shadow" style="width: 80px; height: 80px;">
+                    <i class="fa-solid fa-trophy fs-2 text-dark"></i>
+                </div>
+                <h4 class="fw-bold text-dark mb-1">{{ leaderboard[0].Department_Code }}</h4>
+                <p class="text-muted small mb-2 text-truncate">{{ leaderboard[0].Department_Name }}</p>
+                <div class="badge bg-warning text-dark fs-6 py-2 px-4 fw-bold mb-2">CHAMPION (1st)</div>
+                <div class="display-6 fw-bold text-primary mb-0">{{ leaderboard[0].Total_Points }} <span class="small fs-6 text-muted">Pts</span></div>
+                <div class="fw-bold text-secondary mt-1">🥇 {{ leaderboard[0].Gold_Medals }} Gold | 🥈 {{ leaderboard[0].Silver_Medals }} Silver | 🥉 {{ leaderboard[0].Bronze_Medals }} Bronze</div>
+            </div>
+        </div>
+
+        <!-- 3rd Place -->
+        <div class="col-md-3 text-center order-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-light">
+                <div class="avatar-podium mx-auto mb-2 text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 65px; height: 65px; background-color: #cd7f32;">
+                    <i class="fa-solid fa-medal fs-3"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">{{ leaderboard[2].Department_Code }}</h5>
+                <p class="text-muted small mb-2 text-truncate">{{ leaderboard[2].Department_Name }}</p>
+                <div class="badge text-white fs-6 py-2 px-3 fw-bold mb-2" style="background-color: #cd7f32;">3rd PLACE</div>
+                <div class="h4 fw-bold text-primary mb-0">{{ leaderboard[2].Total_Points }} <span class="small fs-6 text-muted">Pts</span></div>
+                <small class="text-muted">🥇 {{ leaderboard[2].Gold_Medals }} | 🥈 {{ leaderboard[2].Silver_Medals }} | 🥉 {{ leaderboard[2].Bronze_Medals }}</small>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-4 mb-5">
+        <!-- Main Leaderboard Table -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-table-list text-primary me-2"></i>Official Scoreboard</h5>
+                    <span class="badge bg-light text-dark border">Updated in Real-Time</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="ps-4">Rank</th>
+                                    <th>Department</th>
+                                    <th class="text-center">Gold 🥇</th>
+                                    <th class="text-center">Silver 🥈</th>
+                                    <th class="text-center">Bronze 🥉</th>
+                                    <th class="text-center">Total Medals</th>
+                                    <th class="text-end pe-4">Total Points</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dept in leaderboard %}
+                                <tr {% if dept.Rank == 1 %}class="table-warning fw-bold"{% endif %}>
+                                    <td class="ps-4">
+                                        {% if dept.Rank == 1 %}
+                                            <span class="badge bg-warning text-dark fs-6 px-2 py-1"><i class="fa-solid fa-crown text-danger"></i> 1</span>
+                                        {% elif dept.Rank == 2 %}
+                                            <span class="badge bg-secondary fs-6 px-2 py-1">2</span>
+                                        {% elif dept.Rank == 3 %}
+                                            <span class="badge fs-6 px-2 py-1 text-white" style="background-color: #cd7f32;">3</span>
+                                        {% else %}
+                                            <span class="fw-bold text-secondary ps-2">{{ dept.Rank }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ dept.Department_Code }}</div>
+                                        <div class="small text-muted">{{ dept.Department_Name }}</div>
+                                    </td>
+                                    <td class="text-center fw-bold">{{ dept.Gold_Medals }}</td>
+                                    <td class="text-center fw-bold">{{ dept.Silver_Medals }}</td>
+                                    <td class="text-center fw-bold">{{ dept.Bronze_Medals }}</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-light text-dark border">{{ dept.Total_Medals }}</span>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <span class="badge bg-primary fs-5 px-3 py-2 fw-bold">{{ dept.Total_Points }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Chart.js Visualization -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fa-solid fa-chart-column text-success me-2"></i>Points Comparison Chart
+                    </h5>
+                </div>
+                <div style="position: relative; height: 320px;">
+                    <canvas id="leaderboardChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event-Wise Breakdown Table -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white py-3 border-0">
+            <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-list-check text-secondary me-2"></i>Event-Wise Points Audit Breakdown</h5>
+            <small class="text-muted">Demonstrates relational mapping of approved result positions to allocated department points</small>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Event Name</th>
+                            <th>Department</th>
+                            <th>Position Achieved</th>
+                            <th class="text-end pe-4">Points Earned</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sc in event_scores %}
+                        <tr>
+                            <td class="ps-4 fw-semibold">{{ sc.Event_Name }}</td>
+                            <td><span class="badge bg-primary">{{ sc.Department_Code }}</span></td>
+                            <td>
+                                {% if sc.Position == 1 %}
+                                    <span class="badge bg-warning text-dark">1st (Gold)</span>
+                                {% elif sc.Position == 2 %}
+                                    <span class="badge bg-secondary">2nd (Silver)</span>
+                                {% else %}
+                                    <span class="badge text-white" style="background-color: #cd7f32;">3rd (Bronze)</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-4 fw-bold text-success">+{{ sc.Points }} Pts</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    fetch("{{ url_for('leaderboard.chart_data') }}")
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('leaderboardChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Total Points',
+                        data: data.points,
+                        backgroundColor: [
+                            '#ffc107', '#0d6efd', '#20c997', '#fd7e14', '#6f42c1', '#6c757d'
+                        ],
+                        borderRadius: 6,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    }
+                }
+            });
+        });
+});
+</script>
+{% endblock %}

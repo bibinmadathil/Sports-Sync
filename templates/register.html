@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Account Registration - SportSync{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="avatar-icon bg-primary bg-opacity-10 text-primary mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+                            <i class="fa-solid fa-user-plus fs-2"></i>
+                        </div>
+                        <h3 class="fw-bold text-dark mb-1">Create Sport<span class="text-warning">Sync</span> Account</h3>
+                        <p class="text-muted small">Choose your account type below to get started</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('auth.register') }}" id="regForm">
+                        <!-- User Type Selection (Requirement 4) -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-secondary small text-uppercase">Account Type</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="user_type" id="typeNormal" value="NORMAL" checked onchange="toggleUserType()">
+                                    <label class="btn btn-outline-primary w-100 py-3 text-start rounded-3 h-100" for="typeNormal">
+                                        <div class="fw-bold"><i class="fa-solid fa-user me-1"></i> Normal User</div>
+                                        <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Instant access to events, results & scoreboard</small>
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="user_type" id="typeParticipant" value="PARTICIPANT" onchange="toggleUserType()">
+                                    <label class="btn btn-outline-warning w-100 py-3 text-start rounded-3 h-100" for="typeParticipant">
+                                        <div class="fw-bold text-dark"><i class="fa-solid fa-person-running me-1 text-warning"></i> Sports Participant</div>
+                                        <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Competitor registration (Requires Approval)</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Basic Credentials -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">Full Name</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-user text-muted"></i></span>
+                                <input type="text" name="name" class="form-control bg-light border-start-0" placeholder="e.g. John Doe" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-envelope text-muted"></i></span>
+                                <input type="email" name="email" class="form-control bg-light border-start-0" placeholder="e.g. student@college.edu" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-lock text-muted"></i></span>
+                                <input type="password" name="password" class="form-control bg-light border-start-0" placeholder="••••••••" required>
+                            </div>
+                        </div>
+
+                        <!-- Extra fields for Sports Participant (Shown dynamically) -->
+                        <div id="participantFields" class="d-none p-3 mb-3 bg-light rounded-3 border">
+                            <div class="badge bg-warning text-dark mb-2 fw-semibold">
+                                <i class="fa-solid fa-id-badge me-1"></i> Student Participant Details
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small text-secondary">College Department</label>
+                                <select name="department_id" class="form-select" id="deptSelect">
+                                    <option value="" disabled selected>-- Select Your Department --</option>
+                                    {% for dept in departments %}
+                                        <option value="{{ dept.Department_ID }}">{{ dept.Department_Code }} - {{ dept.Department_Name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small text-secondary">College Register Number</label>
+                                <input type="text" name="register_number" class="form-control text-uppercase" placeholder="e.g. 2026CSE045" id="regNoInput">
+                                <small class="text-muted" style="font-size: 0.75rem;">Official student ID from your college</small>
+                            </div>
+
+                            <div class="mb-2">
+                                <label class="form-label fw-semibold small text-secondary">Academic Year</label>
+                                <input type="text" name="academic_year" class="form-control" value="2026-2027" required>
+                            </div>
+
+                            <div class="alert alert-warning py-2 px-3 small mt-3 mb-0">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i> Sports Participant accounts require approval from an Administrator or Department Coordinator before you can log in.
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-sm mt-3" id="submitBtn">
+                            <i class="fa-solid fa-user-check me-2"></i> Register Account
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-4 pt-3 border-top">
+                        <span class="text-muted small">Already have an account?</span>
+                        <a href="{{ url_for('auth.login') }}" class="fw-semibold text-primary text-decoration-none small ms-1">
+                            Sign In Here
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleUserType() {
+    const isParticipant = document.getElementById('typeParticipant').checked;
+    const pFields = document.getElementById('participantFields');
+    const deptSelect = document.getElementById('deptSelect');
+    const regNo = document.getElementById('regNoInput');
+    const submitBtn = document.getElementById('submitBtn');
+
+    if (isParticipant) {
+        pFields.classList.remove('d-none');
+        deptSelect.required = true;
+        regNo.required = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i> Submit for Approval';
+    } else {
+        pFields.classList.add('d-none');
+        deptSelect.required = false;
+        regNo.required = false;
+        submitBtn.innerHTML = '<i class="fa-solid fa-user-check me-2"></i> Register Account';
+    }
+}
+</script>
+{% endblock %}

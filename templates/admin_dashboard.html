@@ -1,0 +1,737 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Console | SportSync{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5">
+    <!-- Header with Action Buttons -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fa-solid fa-shield-halved text-danger me-2"></i>Administrator Console</h2>
+            <p class="text-muted mb-0">System Control, User Creation, Participant Approvals & Sports Events</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <!-- Requirement 3: Users Directory Menu -->
+            <a href="{{ url_for('admin.users_directory') }}" class="btn btn-warning fw-semibold text-dark">
+                <i class="fa-solid fa-users me-1"></i> Users Directory
+            </a>
+            <!-- Requirement 3: Admin user creation button -->
+            <button class="btn btn-outline-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#createUserModal">
+                <i class="fa-solid fa-user-plus me-1 text-primary"></i> Create Admin / Coordinator
+            </button>
+            <!-- Requirement 4: Direct participant registration button -->
+            <button class="btn btn-outline-success fw-semibold" data-bs-toggle="modal" data-bs-target="#directParticipantModal">
+                <i class="fa-solid fa-person-running me-1"></i> Register Participant
+            </button>
+            <button class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#createEventModal">
+                <i class="fa-solid fa-plus-circle me-1"></i> Create Sports Event
+            </button>
+        </div>
+    </div>
+
+    <!-- Stat Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3">
+                    <span class="text-muted small fw-semibold">TOTAL EVENTS</span>
+                    <div class="d-flex align-items-center justify-content-between mt-2">
+                        <h3 class="fw-bold mb-0 text-dark">{{ total_events }}</h3>
+                        <div class="badge bg-primary bg-opacity-10 text-primary p-2 fs-6 rounded-circle">
+                            <i class="fa-solid fa-calendar-check"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3">
+                    <span class="text-muted small fw-semibold">ACTIVE EVENTS</span>
+                    <div class="d-flex align-items-center justify-content-between mt-2">
+                        <h3 class="fw-bold mb-0 text-success">{{ active_events }}</h3>
+                        <div class="badge bg-success bg-opacity-10 text-success p-2 fs-6 rounded-circle">
+                            <i class="fa-solid fa-play"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3">
+                    <span class="text-muted small fw-semibold">COMPLETED</span>
+                    <div class="d-flex align-items-center justify-content-between mt-2">
+                        <h3 class="fw-bold mb-0 text-info">{{ completed_events }}</h3>
+                        <div class="badge bg-info bg-opacity-10 text-info p-2 fs-6 rounded-circle">
+                            <i class="fa-solid fa-flag-checkered"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3">
+                    <span class="text-muted small fw-semibold">TOTAL USERS</span>
+                    <div class="d-flex align-items-center justify-content-between mt-2">
+                        <h3 class="fw-bold mb-0 text-dark">{{ total_users }}</h3>
+                        <div class="badge bg-secondary bg-opacity-10 text-secondary p-2 fs-6 rounded-circle">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Participant Requests Card (Requirement 4) -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100 border-start border-4 border-warning">
+                <div class="card-body p-3">
+                    <span class="text-muted small fw-semibold">PENDING PARTICIPANTS</span>
+                    <div class="d-flex align-items-center justify-content-between mt-2">
+                        <h3 class="fw-bold mb-0 text-warning">{{ pending_participant_count }}</h3>
+                        <div class="badge bg-warning bg-opacity-10 text-warning p-2 fs-6 rounded-circle">
+                            <i class="fa-solid fa-user-clock"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100 border-start border-4 border-danger">
+                <div class="card-body p-3">
+                    <span class="text-muted small fw-semibold">PENDING RESULTS</span>
+                    <div class="d-flex align-items-center justify-content-between mt-2">
+                        <h3 class="fw-bold mb-0 text-danger">{{ pending_approvals }}</h3>
+                        <div class="badge bg-danger bg-opacity-10 text-danger p-2 fs-6 rounded-circle">
+                            <i class="fa-solid fa-medal"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 1: Participant Approval Menu (Requirement 4) -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-0 text-dark">
+                    <i class="fa-solid fa-user-check text-warning me-2"></i>Sports Participant Approval Menu
+                </h5>
+                <small class="text-muted">Review, accept, or decline pending student sports participant registration requests</small>
+            </div>
+            <span class="badge bg-warning text-dark px-3 py-2 fw-semibold">{{ pending_participant_count }} Awaiting Decision</span>
+        </div>
+        <div class="card-body p-0">
+            {% if pending_participants %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Student Name</th>
+                                <th>Email Address</th>
+                                <th>College Department</th>
+                                <th>Register Number</th>
+                                <th>Academic Year</th>
+                                <th>Status</th>
+                                <th class="text-end pe-4">Decision Options</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in pending_participants %}
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark">{{ p.Name }}</td>
+                                <td>{{ p.Email }}</td>
+                                <td><span class="badge bg-primary">{{ p.Department_Code }}</span> <small class="text-muted">{{ p.Department_Name }}</small></td>
+                                <td><code>{{ p.Register_Number }}</code></td>
+                                <td>{{ p.Academic_Year }}</td>
+                                <td><span class="badge bg-warning text-dark"><i class="fa-solid fa-clock me-1"></i> PENDING</span></td>
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex gap-2">
+                                        <!-- Accept Option -->
+                                        <form method="POST" action="{{ url_for('admin.approve_participant', user_id=p.User_ID) }}"
+                                              data-confirm-title="Accept Sports Participant?"
+                                              data-confirm-text="Approve and activate {{ p.Name }} as an official sports participant for {{ p.Department_Code }}?"
+                                              data-confirm-icon="question"
+                                              data-confirm-btn="Yes, Accept"
+                                              data-confirm-btn-class="btn-success">
+                                            <button type="submit" class="btn btn-sm btn-success fw-semibold">
+                                                <i class="fa-solid fa-check me-1"></i> Accept
+                                            </button>
+                                        </form>
+                                        <!-- Decline Option -->
+                                        <form method="POST" action="{{ url_for('admin.decline_participant', user_id=p.User_ID) }}"
+                                              data-confirm-title="Decline Participant Request?"
+                                              data-confirm-text="Decline sports participant registration for {{ p.Name }}?"
+                                              data-confirm-icon="warning"
+                                              data-confirm-btn="Yes, Decline"
+                                              data-confirm-btn-class="btn-danger">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger fw-semibold">
+                                                <i class="fa-solid fa-xmark me-1"></i> Decline
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-4 text-center text-muted">
+                    <i class="fa-solid fa-circle-check text-success fs-2 mb-2"></i>
+                    <p class="mb-0">No pending sports participant registration requests.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section 2: Results Awaiting Admin Sign-off -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-dark">
+                <i class="fa-solid fa-clipboard-check text-primary me-2"></i>Results Awaiting Administrator Approval
+            </h5>
+            <span class="badge bg-light text-dark border">{{ pending_results|length }} Pending</span>
+        </div>
+        <div class="card-body p-0">
+            {% if pending_results %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Result ID</th>
+                                <th>Sports Event</th>
+                                <th>Position</th>
+                                <th>Participant / Team</th>
+                                <th>Department</th>
+                                <th>Performance (Time/Score)</th>
+                                <th class="text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for res in pending_results %}
+                            <tr>
+                                <td class="ps-4"><span class="badge bg-light text-dark border">#{{ res.Result_ID }}</span></td>
+                                <td class="fw-semibold">{{ res.Event_Name }} <span class="badge bg-secondary-subtle text-secondary small">{{ res.Event_Type }}</span></td>
+                                <td>
+                                    {% if res.Position == 1 %}
+                                        <span class="badge bg-warning text-dark"><i class="fa-solid fa-medal me-1"></i> 1st (Gold)</span>
+                                    {% elif res.Position == 2 %}
+                                        <span class="badge bg-secondary"><i class="fa-solid fa-medal me-1"></i> 2nd (Silver)</span>
+                                    {% else %}
+                                        <span class="badge bg-bronze text-white"><i class="fa-solid fa-medal me-1"></i> 3rd (Bronze)</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold">{{ res.Participant_Name }}</td>
+                                <td><span class="badge bg-info text-dark">{{ res.Department_Code }}</span> {{ res.Department_Name }}</td>
+                                <td><code>{{ res.Performance }}</code></td>
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex gap-1">
+                                        <form method="POST" action="{{ url_for('admin.approve_result', result_id=res.Result_ID) }}"
+                                              data-confirm-title="Approve Podium Result?"
+                                              data-confirm-text="Approve official podium result for {{ res.Event_Name }} and credit points to {{ res.Department_Code }}?"
+                                              data-confirm-icon="success"
+                                              data-confirm-btn="Yes, Approve Result"
+                                              data-confirm-btn-class="btn-success">
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                <i class="fa-solid fa-check me-1"></i> Approve & Credit Points
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.reject_result', result_id=res.Result_ID) }}"
+                                              data-confirm-title="Reject Event Result?"
+                                              data-confirm-text="Reject this submitted result for {{ res.Event_Name }}?"
+                                              data-confirm-icon="warning"
+                                              data-confirm-btn="Yes, Reject"
+                                              data-confirm-btn-class="btn-danger">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="fa-solid fa-xmark"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-4 text-center text-muted">
+                    <p class="mb-0">No event results currently awaiting administrator approval.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section 3: Registered System Users & Events Grid -->
+    <div class="row g-4">
+        <!-- System Users Table -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fa-solid fa-users-gear text-info me-2"></i>System Users Directory
+                    </h5>
+                    <div>
+                        <a href="{{ url_for('admin.users_directory') }}" class="btn btn-sm btn-outline-primary me-2 fw-semibold">
+                            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Full Directory
+                        </a>
+                        <span class="badge bg-info text-dark">{{ users_list|length }} Users</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">User Details</th>
+                                    <th>Role</th>
+                                    <th>Dept</th>
+                                    <th class="text-end pe-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for u in users_list %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="fw-bold text-dark">{{ u.Name }}</div>
+                                        <div class="small text-muted">{{ u.Email }}</div>
+                                        <div class="mt-1">
+                                            {% if u.Account_Status == 'ACTIVE' %}
+                                                <span class="badge bg-success-subtle text-success border border-success" style="font-size: 0.68rem;">ACTIVE</span>
+                                            {% elif u.Account_Status == 'PENDING' %}
+                                                <span class="badge bg-warning text-dark" style="font-size: 0.68rem;">PENDING</span>
+                                            {% elif u.Account_Status == 'REJECTED' %}
+                                                <span class="badge bg-danger-subtle text-danger border border-danger" style="font-size: 0.68rem;">REJECTED</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary" style="font-size: 0.68rem;">{{ u.Account_Status }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if u.Role == 'ADMIN' %}
+                                            <span class="badge bg-danger">ADMIN</span>
+                                        {% elif u.Role == 'COORDINATOR' %}
+                                            <span class="badge bg-info text-dark">COORDINATOR</span>
+                                        {% elif u.Role in ('PARTICIPANT', 'STUDENT') %}
+                                            <span class="badge bg-success">PARTICIPANT</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">NORMAL</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if u.Department_Code %}
+                                            <span class="badge bg-light text-dark border">{{ u.Department_Code }}</span>
+                                        {% else %}
+                                            <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        {% if u.User_ID == session.get('user_id') %}
+                                            <button type="button" class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#editUserModalDash{{ u.User_ID }}" title="Edit Details">
+                                                <i class="fa-solid fa-pen-to-square me-1"></i> Edit
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-secondary" disabled title="Cannot delete currently active account">
+                                                <i class="fa-solid fa-trash-can me-1"></i> Delete
+                                            </button>
+                                        {% else %}
+                                            <div class="d-inline-flex gap-1">
+                                                <!-- 1. Edit Button -->
+                                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editUserModalDash{{ u.User_ID }}" title="Edit User Details & Password">
+                                                    <i class="fa-solid fa-pen-to-square me-1"></i> Edit
+                                                </button>
+                                                <!-- 2. Delete Button -->
+                                                <form method="POST" action="{{ url_for('admin.delete_user', user_id=u.User_ID) }}"
+                                                      data-confirm-title="Permanently Delete User?"
+                                                      data-confirm-text="Permanently remove {{ u.Name }} ({{ u.Email }}) from the database? This action cannot be reversed."
+                                                      data-confirm-icon="error"
+                                                      data-confirm-btn="Yes, Delete User"
+                                                      data-confirm-btn-class="btn-danger" class="d-inline">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Permanently Remove User">
+                                                        <i class="fa-solid fa-trash-can me-1"></i> Delete
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sports Events Management -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fa-solid fa-list-check text-primary me-2"></i>Sports Events & Status
+                    </h5>
+                    <span class="badge bg-primary">{{ events|length }} Events</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">Event Name</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th class="text-end pe-3">Update</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ev in events %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <a href="{{ url_for('events.detail', event_id=ev.Event_ID) }}" class="fw-semibold text-decoration-none">
+                                            {{ ev.Event_Name }}
+                                        </a>
+                                        <div class="small text-muted">{{ ev.Category_Name }} ({{ ev.Event_Type }})</div>
+                                    </td>
+                                    <td><small>{{ ev.Event_Date }}</small></td>
+                                    <td>
+                                        {% if ev.Status == 'COMPLETED' %}
+                                            <span class="badge bg-success">COMPLETED</span>
+                                        {% elif ev.Status == 'ONGOING' %}
+                                            <span class="badge bg-danger animate-pulse">ONGOING</span>
+                                        {% elif ev.Status == 'REGISTRATION_OPEN' %}
+                                            <span class="badge bg-primary">OPEN</span>
+                                        {% else %}
+                                            <span class="badge bg-warning text-dark">{{ ev.Status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <form method="POST" action="{{ url_for('admin.update_event_status', event_id=ev.Event_ID) }}" class="d-inline-flex gap-1">
+                                            <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                                <option value="REGISTRATION_OPEN" {% if ev.Status == 'REGISTRATION_OPEN' %}selected{% endif %}>Open</option>
+                                                <option value="REGISTRATION_CLOSED" {% if ev.Status == 'REGISTRATION_CLOSED' %}selected{% endif %}>Closed</option>
+                                                <option value="ONGOING" {% if ev.Status == 'ONGOING' %}selected{% endif %}>Ongoing</option>
+                                                <option value="COMPLETED" {% if ev.Status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                                                <option value="CANCELLED" {% if ev.Status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- Modal: Create User (Requirement 3: Admin ONLY creates Admin or Coordinator) -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="createUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus text-warning me-2"></i>Create Admin or Coordinator</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.create_user') }}">
+                <div class="modal-body p-4">
+                    <div class="alert alert-info py-2 small mb-3">
+                        <i class="fa-solid fa-shield-halved me-1"></i> Admin Privileges: You are authorized to create another <strong>Admin</strong> or a <strong>Sports Coordinator</strong>.
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">User Role</label>
+                        <select name="role" class="form-select" id="roleSelect" onchange="toggleCoordinatorDept()" required>
+                            <option value="ADMIN">System Administrator (Highest Privilege)</option>
+                            <option value="COORDINATOR">Sports Coordinator (Department Representative)</option>
+                        </select>
+                    </div>
+
+                    <!-- Coordinator Department selection (shown only when Coordinator is selected) -->
+                    <div class="mb-3 d-none" id="coordDeptGroup">
+                        <label class="form-label fw-semibold">Assigned Department</label>
+                        <select name="department_id" class="form-select" id="coordDeptSelect">
+                            <option value="" disabled selected>-- Select Department --</option>
+                            {% for dept in departments %}
+                                <option value="{{ dept.Department_ID }}">{{ dept.Department_Code }} - {{ dept.Department_Name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Full Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Prof. David Miller" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email Address</label>
+                        <input type="email" name="email" class="form-control" placeholder="e.g. coord.cse@sportsync.edu" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">
+                        <i class="fa-solid fa-user-check me-1"></i> Create Account
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- Modal: Direct Register Sports Participant (Requirement 4)                -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="directParticipantModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-person-running me-2"></i>Register Sports Participant</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.direct_register_participant') }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Full Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Arun Kumar" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email Address</label>
+                        <input type="email" name="email" class="form-control" placeholder="e.g. arun.mech@sportsync.edu" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Department</label>
+                        <select name="department_id" class="form-select" required>
+                            <option value="" disabled selected>-- Select Department --</option>
+                            {% for dept in departments %}
+                                <option value="{{ dept.Department_ID }}">{{ dept.Department_Code }} - {{ dept.Department_Name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">College Register Number</label>
+                        <input type="text" name="register_number" class="form-control text-uppercase" placeholder="e.g. 2026MEC033" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Academic Year</label>
+                        <input type="text" name="academic_year" class="form-control" value="2026-2027" required>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success fw-semibold">
+                        <i class="fa-solid fa-user-plus me-1"></i> Register & Activate
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- Modal: Create Sports Event                                                -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="createEventModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-plus-circle text-warning me-2"></i>Create New Sports Event</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.create_event') }}">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Event Name</label>
+                            <input type="text" name="event_name" class="form-control" placeholder="e.g. 100m Sprint, Long Jump, Football Finals" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Category</label>
+                            <select name="category_id" class="form-select" required>
+                                {% for cat in categories %}
+                                    <option value="{{ cat.Category_ID }}">{{ cat.Category_Name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Event Type</label>
+                            <select name="event_type" class="form-select" required>
+                                <option value="INDIVIDUAL">Individual Event</option>
+                                <option value="TEAM">Team Event</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Venue</label>
+                            <input type="text" name="venue" class="form-control" placeholder="e.g. Athletic Stadium Track, Arena" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Event Date</label>
+                            <input type="date" name="event_date" class="form-control" value="2026-11-23" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Start Time</label>
+                            <input type="text" name="start_time" class="form-control" value="09:00 AM">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">End Time</label>
+                            <input type="text" name="end_time" class="form-control" value="11:30 AM">
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold">Initial Status</label>
+                            <select name="status" class="form-select">
+                                <option value="REGISTRATION_OPEN">Registration Open</option>
+                                <option value="UPCOMING">Upcoming</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Save & Publish Event
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- ========================================================================= -->
+<!-- Modals: Edit User Details & Password (for Dashboard users_list)           -->
+<!-- ========================================================================= -->
+{% for u in users_list %}
+<div class="modal fade" id="editUserModalDash{{ u.User_ID }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa-solid fa-user-pen text-warning me-2"></i>Edit User: {{ u.Name }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.edit_user', user_id=u.User_ID) }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" value="{{ u.Name }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" value="{{ u.Email }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Change Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Leave blank to keep existing password">
+                        <div class="form-text text-muted">Enter a new password only if you wish to reset it.</div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">User Role</label>
+                            <select name="role" class="form-select" id="roleSelectDash{{ u.User_ID }}" onchange="handleRoleChangeDash('{{ u.User_ID }}', this.value)">
+                                <option value="ADMIN" {% if u.Role == 'ADMIN' %}selected{% endif %}>Administrator</option>
+                                <option value="COORDINATOR" {% if u.Role == 'COORDINATOR' %}selected{% endif %}>Sports Coordinator</option>
+                                <option value="PARTICIPANT" {% if u.Role in ('PARTICIPANT', 'STUDENT') %}selected{% endif %}>Sports Participant</option>
+                                <option value="NORMAL" {% if u.Role in ('NORMAL', 'PUBLIC') %}selected{% endif %}>Normal User</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Account Status</label>
+                            <select name="account_status" class="form-select">
+                                <option value="ACTIVE" {% if u.Account_Status == 'ACTIVE' %}selected{% endif %}>ACTIVE</option>
+                                <option value="PENDING" {% if u.Account_Status == 'PENDING' %}selected{% endif %}>PENDING</option>
+                                <option value="REJECTED" {% if u.Account_Status == 'REJECTED' %}selected{% endif %}>REJECTED</option>
+                                <option value="INACTIVE" {% if u.Account_Status == 'INACTIVE' %}selected{% endif %}>INACTIVE</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Department Selection -->
+                    <div class="mb-3" id="deptGroupDash{{ u.User_ID }}">
+                        <label class="form-label fw-semibold">Department</label>
+                        <select name="department_id" class="form-select">
+                            <option value="">-- No Specific Department --</option>
+                            {% for dept in departments %}
+                                <option value="{{ dept.Department_ID }}" {% if u.Department_ID == dept.Department_ID %}selected{% endif %}>
+                                    {{ dept.Department_Code }} - {{ dept.Department_Name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Student Specific Fields -->
+                    <div class="row g-2 mb-2" id="studentFieldsDash{{ u.User_ID }}">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">College Register No</label>
+                            <input type="text" name="register_number" class="form-control text-uppercase" value="{{ u.Register_Number or '' }}" placeholder="e.g. 2026CSE001">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Academic Year</label>
+                            <input type="text" name="academic_year" class="form-control" value="{{ u.Academic_Year or '2026-2027' }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleCoordinatorDept() {
+    const role = document.getElementById('roleSelect').value;
+    const group = document.getElementById('coordDeptGroup');
+    const select = document.getElementById('coordDeptSelect');
+    if (role === 'COORDINATOR') {
+        group.classList.remove('d-none');
+        select.required = true;
+    } else {
+        group.classList.add('d-none');
+        select.required = false;
+    }
+}
+
+function handleRoleChangeDash(userId, role) {
+    const deptGroup = document.getElementById('deptGroupDash' + userId);
+    const studentFields = document.getElementById('studentFieldsDash' + userId);
+    if (role === 'COORDINATOR') {
+        deptGroup.style.display = 'block';
+        studentFields.style.display = 'none';
+    } else if (role === 'PARTICIPANT') {
+        deptGroup.style.display = 'block';
+        studentFields.style.display = 'flex';
+    } else {
+        deptGroup.style.display = 'none';
+        studentFields.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

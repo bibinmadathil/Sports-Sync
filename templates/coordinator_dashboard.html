@@ -1,0 +1,711 @@
+{% extends "base.html" %}
+
+{% block title %}Coordinator Desk | SportSync{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fa-solid fa-clipboard-user text-info me-2"></i>Sports Coordinator Desk</h2>
+            <p class="text-muted mb-0">
+                Assigned Department: <span class="badge bg-primary fs-6">{{ dept.Department_Code }}</span> {{ dept.Department_Name }}
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <!-- Requirement 1: Register Department Team button -->
+            <button class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#registerTeamModal">
+                <i class="fa-solid fa-people-group me-1"></i> Register Department Team
+            </button>
+            <!-- Requirement 4: Coordinator direct registration of sports participant -->
+            <button class="btn btn-outline-success fw-semibold" data-bs-toggle="modal" data-bs-target="#coordParticipantModal">
+                <i class="fa-solid fa-user-plus me-1"></i> Register {{ dept.Department_Code }} Participant
+            </button>
+        </div>
+    </div>
+
+    <!-- Requirement 4: Sports Participant Approval Menu for Coordinator -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-0 text-dark">
+                    <i class="fa-solid fa-user-check text-warning me-2"></i>{{ dept.Department_Code }} Sports Participant Approval Menu
+                </h5>
+                <small class="text-muted">Review registration requests from students in your department</small>
+            </div>
+            <span class="badge bg-warning text-dark px-3 py-2 fw-semibold">{{ pending_participants|length }} Pending Approval</span>
+        </div>
+        <div class="card-body p-0">
+            {% if pending_participants %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Student Name</th>
+                                <th>Email Address</th>
+                                <th>Register Number</th>
+                                <th>Academic Year</th>
+                                <th class="text-end pe-4">Decision Options</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in pending_participants %}
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark">{{ p.Name }}</td>
+                                <td>{{ p.Email }}</td>
+                                <td><code>{{ p.Register_Number }}</code></td>
+                                <td>{{ p.Academic_Year }}</td>
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex gap-2">
+                                        <!-- Accept Option -->
+                                        <form method="POST" action="{{ url_for('coordinator.approve_participant', user_id=p.User_ID) }}"
+                                              data-confirm-title="Accept Sports Participant?"
+                                              data-confirm-text="Approve and activate {{ p.Name }} as an official sports participant for {{ dept.Department_Code }}?"
+                                              data-confirm-icon="question"
+                                              data-confirm-btn="Yes, Accept"
+                                              data-confirm-btn-class="btn-success">
+                                            <button type="submit" class="btn btn-sm btn-success fw-semibold">
+                                                <i class="fa-solid fa-check me-1"></i> Accept
+                                            </button>
+                                        </form>
+                                        <!-- Decline Option -->
+                                        <form method="POST" action="{{ url_for('coordinator.decline_participant', user_id=p.User_ID) }}"
+                                              data-confirm-title="Decline Participant Request?"
+                                              data-confirm-text="Decline sports participant registration for {{ p.Name }}?"
+                                              data-confirm-icon="warning"
+                                              data-confirm-btn="Yes, Decline"
+                                              data-confirm-btn-class="btn-danger">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger fw-semibold">
+                                                <i class="fa-solid fa-xmark me-1"></i> Decline
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-4 text-center text-muted">
+                    <i class="fa-solid fa-circle-check text-success fs-3 mb-2"></i>
+                    <p class="mb-0">No pending sports participant registration requests for {{ dept.Department_Code }}.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- Requirement 1: Team Sports Events & Department Registration           -->
+    <!-- ===================================================================== -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-0 text-dark">
+                    <i class="fa-solid fa-trophy text-primary me-2"></i>Scheduled Team Events & Registration
+                </h5>
+                <small class="text-muted">Register your department team into scheduled college sports events</small>
+            </div>
+            <span class="badge bg-primary px-3 py-2 fw-semibold">{{ team_events|length }} Team Events</span>
+        </div>
+        <div class="card-body p-0">
+            {% if team_events %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Team Event Name</th>
+                                <th>Category & Venue</th>
+                                <th>Date & Schedule</th>
+                                <th>Event Status</th>
+                                <th>{{ dept.Department_Code }} Registration Status</th>
+                                <th class="text-end pe-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tev in team_events %}
+                            <tr>
+                                <td class="ps-4">
+                                    <a href="{{ url_for('events.detail', event_id=tev.Event_ID) }}" class="fw-bold text-dark text-decoration-none">
+                                        {{ tev.Event_Name }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <div><span class="badge bg-light text-dark border">{{ tev.Category_Name }}</span></div>
+                                    <small class="text-muted"><i class="fa-solid fa-location-dot text-danger me-1"></i>{{ tev.Venue }}</small>
+                                </td>
+                                <td>
+                                    <div><i class="fa-regular fa-calendar text-primary me-1"></i><strong>{{ tev.Event_Date }}</strong></div>
+                                    <small class="text-muted"><i class="fa-regular fa-clock me-1"></i>{{ tev.Start_Time or 'TBD' }} - {{ tev.End_Time or '' }}</small>
+                                </td>
+                                <td>
+                                    {% if tev.Status == 'COMPLETED' %}
+                                        <span class="badge bg-success">Finished</span>
+                                    {% elif tev.Status == 'ONGOING' %}
+                                        <span class="badge bg-danger">Ongoing</span>
+                                    {% elif tev.Status == 'REGISTRATION_OPEN' %}
+                                        <span class="badge bg-primary">Registration Open</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">{{ tev.Status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if tev.Team_ID %}
+                                        <span class="badge bg-success-subtle text-success border border-success px-2 py-1">
+                                            <i class="fa-solid fa-circle-check me-1"></i> Registered: {{ tev.Team_Name }}
+                                        </span>
+                                        <div class="small text-muted mt-1">{{ tev.Member_Count }} squad member(s)</div>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">
+                                            <i class="fa-solid fa-circle-question me-1"></i> Not Registered
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4">
+                                    {% if tev.Team_ID %}
+                                        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#addMemberModal{{ tev.Team_ID }}">
+                                            <i class="fa-solid fa-users me-1"></i> Manage Squad
+                                        </button>
+                                    {% elif tev.Status in ('UPCOMING', 'REGISTRATION_OPEN') %}
+                                        <button type="button" class="btn btn-sm btn-success fw-semibold" data-bs-toggle="modal" data-bs-target="#registerTeamForEventModal{{ tev.Event_ID }}">
+                                            <i class="fa-solid fa-user-plus me-1"></i> Register Team
+                                        </button>
+                                    {% else %}
+                                        <span class="text-muted small">Registration Closed</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-4 text-center text-muted">
+                    <i class="fa-solid fa-calendar-xmark fa-2x text-secondary mb-2"></i>
+                    <p class="mb-0">No team events are currently scheduled.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- Requirement 1: Department Teams Management Card                       -->
+    <!-- ===================================================================== -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-0 text-dark">
+                    <i class="fa-solid fa-people-group text-primary me-2"></i>{{ dept.Department_Code }} Teams & Squad Rosters
+                </h5>
+                <small class="text-muted">Register department teams and manage members for team sports</small>
+            </div>
+            <div>
+                <button class="btn btn-sm btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#registerTeamModal">
+                    <i class="fa-solid fa-plus me-1"></i> New Team
+                </button>
+                <span class="badge bg-primary ms-2">{{ dept_teams|length }} Teams</span>
+            </div>
+        </div>
+        <div class="card-body p-3 p-md-4">
+            {% if dept_teams %}
+                <div class="row g-3">
+                    {% for tm in dept_teams %}
+                    <div class="col-md-6 col-xl-4">
+                        <div class="card border border-light-subtle shadow-sm rounded-3 h-100">
+                            <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="fw-bold mb-0 text-dark">
+                                        <i class="fa-solid fa-shield me-1 text-primary"></i>{{ tm.Team_Name }}
+                                    </h6>
+                                    <small class="text-muted">{{ tm.Event_Name }}</small>
+                                </div>
+                                <div>
+                                    {% if tm.Event_Status == 'COMPLETED' %}
+                                        <span class="badge bg-success">Finished</span>
+                                    {% elif tm.Event_Status == 'ONGOING' %}
+                                        <span class="badge bg-danger">Ongoing</span>
+                                    {% else %}
+                                        <span class="badge bg-info text-dark">{{ tm.Event_Status }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted small fw-bold">SQUAD MEMBERS ({{ tm.members|length }})</span>
+                                    <button class="btn btn-xs btn-outline-primary py-0 px-2 small" data-bs-toggle="modal" data-bs-target="#addMemberModal{{ tm.Team_ID }}">
+                                        <i class="fa-solid fa-user-plus me-1"></i> Add Member
+                                    </button>
+                                </div>
+
+                                {% if tm.members %}
+                                    <ul class="list-group list-group-flush mb-0 small">
+                                        {% for m in tm.members %}
+                                        <li class="list-group-item px-0 py-1 d-flex justify-content-between align-items-center bg-transparent border-light-subtle">
+                                            <div>
+                                                <i class="fa-regular fa-circle-user me-1 text-muted"></i>
+                                                <span class="fw-medium text-dark">{{ m.Name }}</span>
+                                                <span class="text-muted ms-1">({{ m.Register_Number }})</span>
+                                            </div>
+                                            <form method="POST" action="{{ url_for('coordinator.remove_team_member', team_member_id=m.Team_Member_ID) }}"
+                                                  data-confirm-title="Remove Squad Member?"
+                                                  data-confirm-text="Remove {{ m.Name }} from {{ tm.Team_Name }}?"
+                                                  data-confirm-icon="warning"
+                                                  data-confirm-btn="Yes, Remove"
+                                                  data-confirm-btn-class="btn-danger" class="d-inline">
+                                                <button type="submit" class="btn btn-link text-danger p-0 ms-1" title="Remove member">
+                                                    <i class="fa-solid fa-xmark"></i>
+                                                </button>
+                                            </form>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <div class="text-center py-2 text-muted small">
+                                        <em>No members added yet. Click "+ Add Member".</em>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center pt-0 pb-3">
+                                <small class="text-muted"><i class="fa-regular fa-calendar me-1"></i>{{ tm.Event_Date }}</small>
+                                <form method="POST" action="{{ url_for('coordinator.delete_team', team_id=tm.Team_ID) }}"
+                                      data-confirm-title="Disband & Delete Team?"
+                                      data-confirm-text="Permanently delete team '{{ tm.Team_Name }}'? This will remove the team and all roster members."
+                                      data-confirm-icon="error"
+                                      data-confirm-btn="Yes, Delete Team"
+                                      data-confirm-btn-class="btn-danger">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Delete Team">
+                                        <i class="fa-solid fa-trash-can me-1"></i> Delete Team
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal: Add Member to this specific Team -->
+                    <div class="modal fade" id="addMemberModal{{ tm.Team_ID }}" tabindex="-1">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content border-0 shadow">
+                                <div class="modal-header bg-primary text-white py-2">
+                                    <h6 class="modal-title fw-bold">Add to {{ tm.Team_Name }}</h6>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('coordinator.add_team_member', team_id=tm.Team_ID) }}">
+                                    <div class="modal-body p-3">
+                                        <label class="form-label small fw-semibold">Select {{ dept.Department_Code }} Participant</label>
+                                        <select name="student_id" class="form-select form-select-sm" required>
+                                            <option value="" disabled selected>-- Choose Student --</option>
+                                            {% for st in dept_students %}
+                                                <option value="{{ st.Student_ID }}">{{ st.Name }} ({{ st.Register_Number }})</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="modal-footer py-2 bg-light">
+                                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary btn-sm fw-semibold">Add Member</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="p-4 text-center text-muted">
+                    <i class="fa-solid fa-people-group fa-2x text-secondary mb-2"></i>
+                    <p class="mb-2">No teams registered for {{ dept.Department_Code }} yet.</p>
+                    <button class="btn btn-sm btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#registerTeamModal">
+                        <i class="fa-solid fa-plus me-1"></i> Register First Team
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section 2: Results & Registrations Grid -->
+    <div class="row g-4">
+        <!-- Left Column: Submit Event Result Form -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fa-solid fa-trophy text-warning me-2"></i>Record & Submit Event Result
+                    </h5>
+                    <small class="text-muted">Enter podium finishes for administrator approval</small>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('coordinator.submit_result') }}">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Select Sports Event</label>
+                            <select name="event_id" class="form-select" required id="eventSelect" onchange="toggleParticipantType()">
+                                <option value="" disabled selected>-- Choose Event --</option>
+                                {% for ev in events %}
+                                    <option value="{{ ev.Event_ID }}" data-type="{{ ev.Event_Type }}">
+                                        {{ ev.Event_Name }} ({{ ev.Event_Type }}) - {{ ev.Status }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Participant Type</label>
+                            <div class="d-flex gap-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="participant_type" id="typeStudent" value="student" checked onchange="toggleParticipantType()">
+                                    <label class="form-check-label" for="typeStudent">Individual Student</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="participant_type" id="typeTeam" value="team" onchange="toggleParticipantType()">
+                                    <label class="form-check-label" for="typeTeam">Department Team</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Individual Student Select -->
+                        <div class="mb-3" id="studentSelectGroup">
+                            <label class="form-label fw-semibold">Select Student</label>
+                            <select name="student_id" class="form-select">
+                                <option value="" disabled selected>-- Select Active Participant --</option>
+                                {% for st in registered_students %}
+                                    <option value="{{ st.Student_ID }}">
+                                        {{ st.Name }} ({{ st.Register_Number }} - {{ st.Department_Code }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Team Select -->
+                        <div class="mb-3 d-none" id="teamSelectGroup">
+                            <label class="form-label fw-semibold">Select Team</label>
+                            <select name="team_id" class="form-select">
+                                <option value="" disabled selected>-- Select Team --</option>
+                                {% for tm in teams %}
+                                    <option value="{{ tm.Team_ID }}">
+                                        {{ tm.Team_Name }} ({{ tm.Department_Code }}) - {{ tm.Event_Name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Finishing Position</label>
+                            <select name="position" class="form-select" required>
+                                <option value="1">1st Place (Gold Medal - 10 Pts)</option>
+                                <option value="2">2nd Place (Silver Medal - 7 Pts)</option>
+                                <option value="3">3rd Place (Bronze Medal - 5 Pts)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Performance Detail / Timing / Score</label>
+                            <input type="text" name="performance" class="form-control" placeholder="e.g. 10.45 sec, 6.85m, 2-1 Score" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-sm">
+                            <i class="fa-solid fa-paper-plane me-1"></i> Submit for Approval
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Status of Submitted Results & Department Registrations -->
+        <div class="col-lg-7">
+            <!-- Results submitted -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fa-solid fa-list-check text-success me-2"></i>Submitted Results Status
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Event</th>
+                                    <th>Participant</th>
+                                    <th>Position</th>
+                                    <th>Performance</th>
+                                    <th>Approval Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if submitted_results %}
+                                    {% for res in submitted_results %}
+                                    <tr>
+                                        <td class="fw-semibold">{{ res.Event_Name }}</td>
+                                        <td>{{ res.Participant_Name }} ({{ res.Department_Code }})</td>
+                                        <td>
+                                            {% if res.Position == 1 %}
+                                                <span class="badge bg-warning text-dark">1st (Gold)</span>
+                                            {% elif res.Position == 2 %}
+                                                <span class="badge bg-secondary">2nd (Silver)</span>
+                                            {% else %}
+                                                <span class="badge bg-warning-subtle text-dark border">3rd (Bronze)</span>
+                                            {% endif %}
+                                        </td>
+                                        <td><code>{{ res.Performance }}</code></td>
+                                        <td>
+                                            {% if res.Result_Status == 'APPROVED' %}
+                                                <span class="badge bg-success"><i class="fa-solid fa-check me-1"></i> Approved</span>
+                                            {% elif res.Result_Status == 'PENDING' %}
+                                                <span class="badge bg-warning text-dark"><i class="fa-solid fa-clock me-1"></i> Pending Admin</span>
+                                            {% else %}
+                                                <span class="badge bg-danger"><i class="fa-solid fa-xmark me-1"></i> Rejected</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-muted">No results submitted yet.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Department Registrations -->
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fa-solid fa-users text-primary me-2"></i>{{ dept.Department_Code }} Enrolled Event Participants
+                    </h5>
+                    <span class="badge bg-primary">{{ dept_registrations|length }} Enrolled</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Reg Number</th>
+                                    <th>Sports Event</th>
+                                    <th>Venue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if dept_registrations %}
+                                    {% for reg in dept_registrations %}
+                                    <tr>
+                                        <td class="fw-semibold">{{ reg.Student_Name }}</td>
+                                        <td><code>{{ reg.Register_Number }}</code></td>
+                                        <td>{{ reg.Event_Name }}</td>
+                                        <td>{{ reg.Venue }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 text-muted">No event registrations found for {{ dept.Department_Code }}.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- Modal: Register Department Team (Requirement 1)                           -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="registerTeamModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa-solid fa-people-group text-primary me-2"></i>Register {{ dept.Department_Code }} Team
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('coordinator.register_team') }}">
+                <div class="modal-body p-4">
+                    <div class="alert alert-info py-2 small mb-3">
+                        <i class="fa-solid fa-circle-info me-1"></i>
+                        Register a team representing <strong>{{ dept.Department_Name }} ({{ dept.Department_Code }})</strong> for a team sports event and select active registered members from your department.
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Team Event <span class="text-danger">*</span></label>
+                            <select name="event_id" class="form-select" required>
+                                <option value="" disabled selected>-- Select Team Event --</option>
+                                {% for tev in team_events %}
+                                    <option value="{{ tev.Event_ID }}">{{ tev.Event_Name }} ({{ tev.Venue }} - {{ tev.Event_Date }})</option>
+                                {% endfor %}
+                            </select>
+                            {% if not team_events %}
+                                <div class="form-text text-warning">No team events found. Create team events in Admin console first.</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Team Name <span class="text-danger">*</span></label>
+                            <input type="text" name="team_name" class="form-control" placeholder="e.g. {{ dept.Department_Code }} Strikers, {{ dept.Department_Code }} Warriors" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold d-flex justify-content-between">
+                            <span>Select Department Members for the Squad</span>
+                            <span class="text-muted small fw-normal">{{ dept_students|length }} active participants available</span>
+                        </label>
+                        {% if dept_students %}
+                            <div class="border rounded-3 p-3 bg-light" style="max-height: 220px; overflow-y: auto;">
+                                {% for st in dept_students %}
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="member_ids" value="{{ st.Student_ID }}" id="chkMember{{ st.Student_ID }}">
+                                    <label class="form-check-label" for="chkMember{{ st.Student_ID }}">
+                                        <strong>{{ st.Name }}</strong>
+                                        <span class="text-muted small ms-1">({{ st.Register_Number }})</span>
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="form-text">Check all students who will be part of this team squad. You can also add more members later.</div>
+                        {% else %}
+                            <div class="alert alert-warning py-2 small mb-0">
+                                No active registered participants in {{ dept.Department_Code }} yet. Register participants first to add them to teams.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold" {% if not team_events %}disabled{% endif %}>
+                        <i class="fa-solid fa-check me-1"></i> Register Team & Squad
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Coordinator Direct Register Sports Participant -->
+<div class="modal fade" id="coordParticipantModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-info text-dark">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus me-2"></i>Register {{ dept.Department_Code }} Participant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('coordinator.direct_register_participant') }}">
+                <div class="modal-body p-4">
+                    <p class="text-muted small mb-3">Add and immediately activate a sports participant for {{ dept.Department_Name }}.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Full Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Rahul Sharma" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email Address</label>
+                        <input type="email" name="email" class="form-control" placeholder="e.g. rahul@college.edu" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">College Register Number</label>
+                        <input type="text" name="register_number" class="form-control text-uppercase" placeholder="e.g. 2026CSE001" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Academic Year</label>
+                        <input type="text" name="academic_year" class="form-control" value="2026-2027" required>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">
+                        <i class="fa-solid fa-check me-1"></i> Register & Activate
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- ========================================================================= -->
+<!-- Modals: Register Team for Specific Event                                   -->
+<!-- ========================================================================= -->
+{% for tev in team_events %}
+    {% if not tev.Team_ID %}
+    <div class="modal fade" id="registerTeamForEventModal{{ tev.Event_ID }}" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fa-solid fa-users text-primary me-2"></i>Register {{ dept.Department_Code }} Team for {{ tev.Event_Name }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('coordinator.register_team') }}">
+                    <input type="hidden" name="event_id" value="{{ tev.Event_ID }}">
+                    <div class="modal-body p-4">
+                        <div class="alert alert-info py-2 small mb-3">
+                            <i class="fa-solid fa-circle-info me-1"></i>
+                            Registering team for <strong>{{ tev.Event_Name }}</strong> ({{ tev.Venue }} - {{ tev.Event_Date }}) representing <strong>{{ dept.Department_Name }} ({{ dept.Department_Code }})</strong>.
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Team Name <span class="text-danger">*</span></label>
+                            <input type="text" name="team_name" class="form-control" value="{{ dept.Department_Code }} {{ tev.Event_Name }} Team" placeholder="e.g. {{ dept.Department_Code }} Strikers, {{ dept.Department_Code }} Warriors" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold d-flex justify-content-between">
+                                <span>Select Department Squad Members</span>
+                                <span class="text-muted small fw-normal">{{ dept_students|length }} active participants available</span>
+                            </label>
+                            {% if dept_students %}
+                                <div class="border rounded-3 p-3 bg-light" style="max-height: 220px; overflow-y: auto;">
+                                    {% for st in dept_students %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="member_ids" value="{{ st.Student_ID }}" id="chkEvMember{{ tev.Event_ID }}_{{ st.Student_ID }}">
+                                        <label class="form-check-label" for="chkEvMember{{ tev.Event_ID }}_{{ st.Student_ID }}">
+                                            <strong>{{ st.Name }}</strong>
+                                            <span class="text-muted small ms-1">({{ st.Register_Number }})</span>
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="form-text">Select students to include in the roster. You can also add more members after registering.</div>
+                            {% else %}
+                                <div class="alert alert-warning py-2 small mb-0">
+                                    No active registered participants in {{ dept.Department_Code }} yet. Register participants first to add them to this team.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success fw-semibold">
+                            <i class="fa-solid fa-check me-1"></i> Confirm & Register Team
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleParticipantType() {
+    const isStudent = document.getElementById('typeStudent').checked;
+    const studentGroup = document.getElementById('studentSelectGroup');
+    const teamGroup = document.getElementById('teamSelectGroup');
+
+    if (isStudent) {
+        studentGroup.classList.remove('d-none');
+        teamGroup.classList.add('d-none');
+    } else {
+        studentGroup.classList.add('d-none');
+        teamGroup.classList.remove('d-none');
+    }
+}
+</script>
+{% endblock %}

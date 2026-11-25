@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Completed Events - SportSync{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fa-solid fa-flag-checkered text-success me-2"></i>Completed Sports Events</h2>
+            <p class="text-muted mb-0">Official Results, Champions & Winning Department Records</p>
+        </div>
+        <a href="{{ url_for('results.list_results') }}" class="btn btn-outline-primary fw-semibold">
+            <i class="fa-solid fa-medal me-1"></i> Full Medal Table
+        </a>
+    </div>
+
+    <div class="row g-4">
+        {% if events %}
+            {% for ev in events %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4 position-relative overflow-hidden">
+                    <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center">
+                        <span class="badge bg-light text-dark border">{{ ev.Category_Name }}</span>
+                        <span class="badge bg-success-subtle text-success border border-success"><i class="fa-solid fa-circle-check me-1"></i> COMPLETED</span>
+                    </div>
+
+                    <div class="card-body px-4 py-3">
+                        <h4 class="fw-bold text-dark mb-1">{{ ev.Event_Name }}</h4>
+                        <div class="text-muted small mb-3">
+                            <span><i class="fa-regular fa-calendar me-1"></i>{{ ev.Event_Date }}</span>
+                            <span class="mx-2">•</span>
+                            <span><i class="fa-solid fa-location-dot me-1"></i>{{ ev.Venue }}</span>
+                        </div>
+
+                        <!-- Gold Winner Callout Box -->
+                        <div class="p-3 bg-warning bg-opacity-10 rounded-3 border border-warning border-opacity-25 mb-3">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="fa-solid fa-trophy text-warning fs-5 me-2"></i>
+                                <span class="fw-bold text-uppercase small text-dark">Gold Medal Winner</span>
+                            </div>
+                            <div class="fw-bold text-dark fs-5">{{ ev.Winner_Name }}</div>
+                            <div class="d-flex justify-content-between align-items-center mt-2 small">
+                                <span class="badge bg-warning text-dark fw-bold">{{ ev.Department_Code }} ({{ ev.Winner_Dept }})</span>
+                                <span class="text-muted">Record: <code>{{ ev.Performance }}</code></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-light border-0 px-4 py-3 text-end">
+                        <a href="{{ url_for('events.detail', event_id=ev.Event_ID) }}" class="btn btn-sm btn-primary">
+                            Full Podium & Points <i class="fa-solid fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12 text-center py-5">
+                <div class="text-muted">
+                    <i class="fa-solid fa-hourglass-half fs-1 text-secondary mb-3"></i>
+                    <h4>No completed events yet.</h4>
+                    <p>Once events conclude and results are approved by the administrator, they will appear here.</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

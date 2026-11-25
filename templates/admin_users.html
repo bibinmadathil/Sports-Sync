@@ -1,0 +1,508 @@
+{% extends "base.html" %}
+
+{% block title %}Users Directory | SportSync{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5">
+    <!-- Breadcrumb & Page Header -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none">Admin Console</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Users Directory</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fa-solid fa-users text-primary me-2"></i>System Users Directory
+            </h2>
+            <p class="text-muted mb-0">Search, filter, sort, and manage all users across all 4 roles and departments</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary fw-semibold">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+            </a>
+            <button class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#createUserModal">
+                <i class="fa-solid fa-user-plus me-1"></i> Create Admin / Coordinator
+            </button>
+        </div>
+    </div>
+
+    <!-- KPI Metric Badges -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3 text-center">
+                    <span class="text-muted small fw-semibold d-block">TOTAL USERS</span>
+                    <h3 class="fw-bold mb-0 text-dark mt-1">{{ total_count }}</h3>
+                    <small class="text-muted">Registered in DB</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3 text-center">
+                    <span class="text-muted small fw-semibold d-block">ADMINS</span>
+                    <h3 class="fw-bold mb-0 text-danger mt-1">{{ admin_count }}</h3>
+                    <small class="text-muted">Highest Privilege</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3 text-center">
+                    <span class="text-muted small fw-semibold d-block">COORDINATORS</span>
+                    <h3 class="fw-bold mb-0 text-info mt-1">{{ coord_count }}</h3>
+                    <small class="text-muted">Dept In-Charge</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3 text-center">
+                    <span class="text-muted small fw-semibold d-block">PARTICIPANTS</span>
+                    <h3 class="fw-bold mb-0 text-success mt-1">{{ part_count }}</h3>
+                    <small class="text-muted">Athletes & Players</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3 text-center">
+                    <span class="text-muted small fw-semibold d-block">NORMAL USERS</span>
+                    <h3 class="fw-bold mb-0 text-secondary mt-1">{{ normal_count }}</h3>
+                    <small class="text-muted">Viewers / Audience</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-3 text-center">
+                    <span class="text-muted small fw-semibold d-block">PENDING APPROVAL</span>
+                    <h3 class="fw-bold mb-0 text-warning mt-1">{{ pending_count }}</h3>
+                    <small class="text-muted">Awaiting Action</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-3 p-md-4">
+            <form method="GET" action="{{ url_for('admin.users_directory') }}" class="row g-3 align-items-end">
+                <!-- Search Box -->
+                <div class="col-md-4 col-lg-3">
+                    <label class="form-label small fw-bold text-muted mb-1">
+                        <i class="fa-solid fa-magnifying-glass me-1"></i> SEARCH
+                    </label>
+                    <div class="input-group">
+                        <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Search name, email, reg no...">
+                        {% if search_q %}
+                        <a href="{{ url_for('admin.users_directory', role=selected_role, department=selected_dept, status=selected_status, sort=selected_sort) }}" class="btn btn-outline-secondary" title="Clear search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Role Filter -->
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold text-muted mb-1">
+                        <i class="fa-solid fa-user-tag me-1"></i> ROLE
+                    </label>
+                    <select name="role" class="form-select">
+                        <option value="ALL" {% if selected_role == 'ALL' %}selected{% endif %}>All Roles</option>
+                        <option value="ADMIN" {% if selected_role == 'ADMIN' %}selected{% endif %}>Admin</option>
+                        <option value="COORDINATOR" {% if selected_role == 'COORDINATOR' %}selected{% endif %}>Coordinator</option>
+                        <option value="PARTICIPANT" {% if selected_role == 'PARTICIPANT' %}selected{% endif %}>Participant</option>
+                        <option value="NORMAL" {% if selected_role == 'NORMAL' %}selected{% endif %}>Normal User</option>
+                    </select>
+                </div>
+
+                <!-- Department Filter -->
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold text-muted mb-1">
+                        <i class="fa-solid fa-building-columns me-1"></i> DEPARTMENT
+                    </label>
+                    <select name="department" class="form-select">
+                        <option value="ALL" {% if selected_dept == 'ALL' %}selected{% endif %}>All Departments</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept.Department_ID }}" {% if selected_dept == dept.Department_ID|string %}selected{% endif %}>
+                                {{ dept.Department_Code }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Status Filter -->
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold text-muted mb-1">
+                        <i class="fa-solid fa-shield-heart me-1"></i> STATUS
+                    </label>
+                    <select name="status" class="form-select">
+                        <option value="ALL" {% if selected_status == 'ALL' %}selected{% endif %}>All Status</option>
+                        <option value="ACTIVE" {% if selected_status == 'ACTIVE' %}selected{% endif %}>Active</option>
+                        <option value="PENDING" {% if selected_status == 'PENDING' %}selected{% endif %}>Pending</option>
+                        <option value="REJECTED" {% if selected_status == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                        <option value="INACTIVE" {% if selected_status == 'INACTIVE' %}selected{% endif %}>Inactive</option>
+                    </select>
+                </div>
+
+                <!-- Sort Mechanism -->
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold text-muted mb-1">
+                        <i class="fa-solid fa-arrow-down-short-wide me-1"></i> SORT BY
+                    </label>
+                    <select name="sort" class="form-select">
+                        <option value="id_desc" {% if selected_sort == 'id_desc' %}selected{% endif %}>Newest First (ID ↓)</option>
+                        <option value="id_asc" {% if selected_sort == 'id_asc' %}selected{% endif %}>Oldest First (ID ↑)</option>
+                        <option value="name_asc" {% if selected_sort == 'name_asc' %}selected{% endif %}>Name (A to Z)</option>
+                        <option value="name_desc" {% if selected_sort == 'name_desc' %}selected{% endif %}>Name (Z to A)</option>
+                        <option value="role_asc" {% if selected_sort == 'role_asc' %}selected{% endif %}>Role</option>
+                        <option value="dept_asc" {% if selected_sort == 'dept_asc' %}selected{% endif %}>Department (A-Z)</option>
+                        <option value="status_asc" {% if selected_sort == 'status_asc' %}selected{% endif %}>Status (Pending first)</option>
+                    </select>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="col-md-1 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold" title="Apply Filters & Sorting">
+                        <i class="fa-solid fa-filter"></i> Apply
+                    </button>
+                    {% if search_q or selected_role != 'ALL' or selected_dept != 'ALL' or selected_status != 'ALL' or selected_sort != 'id_desc' %}
+                    <a href="{{ url_for('admin.users_directory') }}" class="btn btn-outline-secondary" title="Reset all filters">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Users Table Card -->
+    <div class="card border-0 shadow-sm rounded-4 mb-5">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-dark">
+                <i class="fa-solid fa-address-book text-primary me-2"></i>Users List
+            </h5>
+            <span class="badge bg-primary fs-6">{{ users|length }} Matched Users</span>
+        </div>
+        <div class="card-body p-0">
+            {% if users %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3 text-muted" style="width: 70px;">ID</th>
+                            <th>User Name & Contact</th>
+                            <th>Role</th>
+                            <th>Department</th>
+                            <th>Register No / Year</th>
+                            <th>Account Status</th>
+                            <th class="text-end pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td class="ps-3 text-muted fw-bold">#{{ u.User_ID }}</td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ u.Name }}</div>
+                                <div class="small text-muted">
+                                    <i class="fa-regular fa-envelope me-1"></i>{{ u.Email }}
+                                </div>
+                            </td>
+                            <td>
+                                {% if u.Role == 'ADMIN' %}
+                                    <span class="badge bg-danger"><i class="fa-solid fa-shield-halved me-1"></i>ADMIN</span>
+                                {% elif u.Role == 'COORDINATOR' %}
+                                    <span class="badge bg-info text-dark"><i class="fa-solid fa-clipboard-user me-1"></i>COORDINATOR</span>
+                                {% elif u.Role in ('PARTICIPANT', 'STUDENT') %}
+                                    <span class="badge bg-success"><i class="fa-solid fa-person-running me-1"></i>PARTICIPANT</span>
+                                {% else %}
+                                    <span class="badge bg-secondary"><i class="fa-solid fa-user me-1"></i>NORMAL</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.Department_Code %}
+                                    <span class="badge bg-light text-dark border px-2 py-1" title="{{ u.Department_Name }}">
+                                        <i class="fa-solid fa-building-columns me-1 text-muted"></i>{{ u.Department_Code }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted small"><em>N/A</em></span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.Register_Number %}
+                                    <span class="fw-semibold text-dark">{{ u.Register_Number }}</span>
+                                    {% if u.Academic_Year %}
+                                        <div class="small text-muted">{{ u.Academic_Year }}</div>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted small"><em>-</em></span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.Account_Status == 'ACTIVE' %}
+                                    <span class="badge bg-success-subtle text-success border border-success">
+                                        <i class="fa-solid fa-check-circle me-1"></i>ACTIVE
+                                    </span>
+                                {% elif u.Account_Status == 'PENDING' %}
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="fa-solid fa-clock me-1"></i>PENDING
+                                    </span>
+                                {% elif u.Account_Status == 'REJECTED' %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger">
+                                        <i class="fa-solid fa-ban me-1"></i>REJECTED
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        {{ u.Account_Status }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-3">
+                                {% if u.User_ID == session.get('user_id') %}
+                                    <button type="button" class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#editUserModalDir{{ u.User_ID }}" title="Edit Details">
+                                        <i class="fa-solid fa-pen-to-square me-1"></i> Edit
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary" disabled title="Cannot delete current active session">
+                                        <i class="fa-solid fa-trash-can me-1"></i> Delete
+                                    </button>
+                                {% else %}
+                                    <div class="d-inline-flex gap-1 align-items-center">
+                                        {% if u.Account_Status == 'PENDING' %}
+                                            <form method="POST" action="{{ url_for('admin.approve_participant', user_id=u.User_ID) }}" class="d-inline">
+                                                <input type="hidden" name="action" value="APPROVE">
+                                                <button type="submit" class="btn btn-sm btn-success me-1" title="Approve Request">
+                                                    <i class="fa-solid fa-check"></i>
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ url_for('admin.approve_participant', user_id=u.User_ID) }}" class="d-inline">
+                                                <input type="hidden" name="action" value="DECLINE">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger me-1" title="Decline Request">
+                                                    <i class="fa-solid fa-xmark"></i>
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                        <!-- 1. Edit Button -->
+                                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editUserModalDir{{ u.User_ID }}" title="Edit User Details & Password">
+                                            <i class="fa-solid fa-pen-to-square me-1"></i> Edit
+                                        </button>
+                                        <!-- 2. Delete Button -->
+                                        <form method="POST" action="{{ url_for('admin.delete_user', user_id=u.User_ID) }}"
+                                              data-confirm-title="Permanently Delete User?"
+                                              data-confirm-text="Permanently remove {{ u.Name }} ({{ u.Email }}) from the database? This action cannot be reversed."
+                                              data-confirm-icon="error"
+                                              data-confirm-btn="Yes, Delete User"
+                                              data-confirm-btn-class="btn-danger" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Permanently Remove User">
+                                                <i class="fa-solid fa-trash-can me-1"></i> Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-5 text-center text-muted">
+                <i class="fa-solid fa-users-slash fa-3x text-secondary mb-3"></i>
+                <h5 class="fw-bold">No Users Found</h5>
+                <p class="mb-3">No user accounts matched the given search query and filter criteria.</p>
+                <a href="{{ url_for('admin.users_directory') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="fa-solid fa-rotate-left me-1"></i> Reset Filters
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- Modal: Create User (Admin ONLY creates Admin or Coordinator)              -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="createUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus text-warning me-2"></i>Create Admin or Coordinator</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.create_user') }}">
+                <div class="modal-body p-4">
+                    <div class="alert alert-info py-2 small mb-3">
+                        <i class="fa-solid fa-shield-halved me-1"></i>
+                        Policy: Administrators can only create another <strong>Admin</strong> or a <strong>Sports Coordinator</strong>.
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Target User Role</label>
+                        <select name="role" id="modalRoleSelect" class="form-select" required onchange="toggleDeptField(this.value)">
+                            <option value="" disabled selected>-- Select Role to Grant --</option>
+                            <option value="ADMIN">Administrator (Highest Privilege)</option>
+                            <option value="COORDINATOR">Sports Coordinator (Department Level)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Full Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Prof. Ramesh Nair" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email Address</label>
+                        <input type="email" name="email" class="form-control" placeholder="e.g. ramesh@sportsync.edu" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                    </div>
+
+                    <!-- Department field (Required for Coordinator) -->
+                    <div class="mb-3" id="modalDeptDiv" style="display: none;">
+                        <label class="form-label fw-semibold">Assigned Department <span class="text-danger">*</span></label>
+                        <select name="department_id" id="modalDeptSelect" class="form-select">
+                            <option value="" disabled selected>-- Select Department --</option>
+                            {% for dept in departments %}
+                                <option value="{{ dept.Department_ID }}">{{ dept.Department_Code }} - {{ dept.Department_Name }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">The department this sports coordinator represents.</div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">
+                        <i class="fa-solid fa-check me-1"></i> Create User Account
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- Modals: Edit User Details & Password (for Users Directory)                -->
+<!-- ========================================================================= -->
+{% for u in users %}
+<div class="modal fade" id="editUserModalDir{{ u.User_ID }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa-solid fa-user-pen text-warning me-2"></i>Edit User: {{ u.Name }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.edit_user', user_id=u.User_ID) }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" value="{{ u.Name }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" value="{{ u.Email }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Change Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Leave blank to keep existing password">
+                        <div class="form-text text-muted">Enter a new password only if you wish to reset it.</div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">User Role</label>
+                            <select name="role" class="form-select" id="roleSelectDir{{ u.User_ID }}" onchange="handleRoleChangeDir('{{ u.User_ID }}', this.value)">
+                                <option value="ADMIN" {% if u.Role == 'ADMIN' %}selected{% endif %}>Administrator</option>
+                                <option value="COORDINATOR" {% if u.Role == 'COORDINATOR' %}selected{% endif %}>Sports Coordinator</option>
+                                <option value="PARTICIPANT" {% if u.Role in ('PARTICIPANT', 'STUDENT') %}selected{% endif %}>Sports Participant</option>
+                                <option value="NORMAL" {% if u.Role in ('NORMAL', 'PUBLIC') %}selected{% endif %}>Normal User</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Account Status</label>
+                            <select name="account_status" class="form-select">
+                                <option value="ACTIVE" {% if u.Account_Status == 'ACTIVE' %}selected{% endif %}>ACTIVE</option>
+                                <option value="PENDING" {% if u.Account_Status == 'PENDING' %}selected{% endif %}>PENDING</option>
+                                <option value="REJECTED" {% if u.Account_Status == 'REJECTED' %}selected{% endif %}>REJECTED</option>
+                                <option value="INACTIVE" {% if u.Account_Status == 'INACTIVE' %}selected{% endif %}>INACTIVE</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Department Selection -->
+                    <div class="mb-3" id="deptGroupDir{{ u.User_ID }}">
+                        <label class="form-label fw-semibold">Department</label>
+                        <select name="department_id" class="form-select">
+                            <option value="">-- No Specific Department --</option>
+                            {% for dept in departments %}
+                                <option value="{{ dept.Department_ID }}" {% if u.Department_ID == dept.Department_ID %}selected{% endif %}>
+                                    {{ dept.Department_Code }} - {{ dept.Department_Name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Student Specific Fields -->
+                    <div class="row g-2 mb-2" id="studentFieldsDir{{ u.User_ID }}">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">College Register No</label>
+                            <input type="text" name="register_number" class="form-control text-uppercase" value="{{ u.Register_Number or '' }}" placeholder="e.g. 2026CSE001">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Academic Year</label>
+                            <input type="text" name="academic_year" class="form-control" value="{{ u.Academic_Year or '2026-2027' }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<script>
+function toggleDeptField(role) {
+    const deptDiv = document.getElementById('modalDeptDiv');
+    const deptSelect = document.getElementById('modalDeptSelect');
+    if (role === 'COORDINATOR') {
+        deptDiv.style.display = 'block';
+        deptSelect.required = true;
+    } else {
+        deptDiv.style.display = 'none';
+        deptSelect.required = false;
+        deptSelect.value = '';
+    }
+}
+
+function handleRoleChangeDir(userId, role) {
+    const deptGroup = document.getElementById('deptGroupDir' + userId);
+    const studentFields = document.getElementById('studentFieldsDir' + userId);
+    if (role === 'COORDINATOR') {
+        deptGroup.style.display = 'block';
+        studentFields.style.display = 'none';
+    } else if (role === 'PARTICIPANT') {
+        deptGroup.style.display = 'block';
+        studentFields.style.display = 'flex';
+    } else {
+        deptGroup.style.display = 'none';
+        studentFields.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

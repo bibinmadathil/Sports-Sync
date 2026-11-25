@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - SportSync{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="avatar-icon bg-warning bg-opacity-10 text-warning mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 75px; height: 75px;">
+                            <i class="fa-solid fa-trophy fs-2"></i>
+                        </div>
+                        <h3 class="fw-bold text-dark mb-1">Sport<span class="text-warning">Sync</span></h3>
+                        <p class="text-muted small">Centralized College Sports Day & Leaderboard Portal</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('auth.login') }}">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">Username or Email</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-user text-muted"></i></span>
+                                <input type="text" name="username" class="form-control bg-light border-start-0" placeholder="admin or your email" required autofocus>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small text-secondary">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-lock text-muted"></i></span>
+                                <input type="password" name="password" class="form-control bg-light border-start-0" placeholder="••••••••" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-sm">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i> Sign In
+                        </button>
+                    </form>
+
+                    <!-- Registration link (Requirement 4) -->
+                    <div class="text-center mt-4 pt-3 border-top">
+                        <span class="text-muted small">New to SportSync?</span>
+                        <a href="{{ url_for('auth.register') }}" class="fw-bold text-primary text-decoration-none small ms-1">
+                            Register an Account
+                        </a>
+                    </div>
+
+                    <!-- Role Guidance helper -->
+                    <div class="mt-4 p-3 bg-light rounded-3 border small text-muted">
+                        <div class="d-flex align-items-center mb-1">
+                            <i class="fa-solid fa-shield-halved text-warning me-2"></i>
+                            <strong class="text-dark">Role-Based System Access</strong>
+                        </div>
+                        <ul class="list-unstyled mb-0 mt-2 text-secondary" style="font-size: 0.8rem; line-height: 1.6;">
+                            <li>• <strong>Admin:</strong> Direct console for event and user management.</li>
+                            <li>• <strong>Coordinator:</strong> Assigned department desk & result recording.</li>
+                            <li>• <strong>Sports Participant:</strong> Register for events (Approved users).</li>
+                            <li>• <strong>Normal User:</strong> Live access to schedules, results & scoreboard.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
