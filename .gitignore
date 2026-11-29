@@ -1,5 +1,103 @@
+# ==============================================================================
+# SportSync - .gitignore
+# ==============================================================================
+
+# --- Python & Bytecode ---
 __pycache__/
-*.pyc
-.venv/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# --- Virtual Environments ---
 venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# --- Environment Variables & Sensitive Credentials ---
 .env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.cert
+# Keep .env.example tracked as a template for other developers
+!.env.example
+
+# --- Database Files ---
+# By default, SQLite runtime files can be ignored so local changes aren't tracked.
+# If you want to push the initial clean sportsync.db, leave it unignored.
+# Uncomment the lines below if you do NOT want to push SQLite database files to Git:
+# *.db
+# *.sqlite
+# *.sqlite3
+# database/*.db
+# database/*.sqlite
+# database/*.sqlite3
+
+# --- Generated Reports & Exports ---
+reports/*.pdf
+reports/*.csv
+reports/*.xlsx
+!reports/.gitkeep
+
+# --- Logs & Runtime Data ---
+*.log
+logs/
+*.pid
+
+# --- Testing & Code Coverage ---
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+nosetests.xml
+coverage.xml
+
+# --- IDEs & Code Editors ---
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# --- Operating System Files ---
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+.directory
